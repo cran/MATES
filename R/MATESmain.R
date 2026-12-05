@@ -308,8 +308,11 @@ rank_mats <- function(S, Dd, gtype, k){
 #' @param R_list A list of numeric matrices with length S
 #' @param m An integer representing the number of sample in X
 #' @param n An integer representing the number of sample in Y
-#' @param perm An integer indicating the number of permutation (default is NULL,
-#'            which uses closed form)
+#' @param perm A positive integer giving the number of random label permutations.
+#'            The observed and permuted statistics share a pooled mean and covariance.
+#'            The p-value is the fraction of all scores (including the observed score)
+#'            at least as large as the observed score. The default NULL uses closed-form
+#'            moments and chi-squared calibration.
 #' @importFrom stats pchisq
 #' @importFrom stats cov
 #' @importFrom magrittr %>%
@@ -376,32 +379,33 @@ MATES_test <- function(UxUy, R_list, m, n, perm = NULL){
     test.MATES.pval.cf <- 1 - pchisq(test.stat.MATES.cf, dim(MATES_mat)[1])
     return(list(test.stat=test.stat.MATES.cf, pval=test.MATES.pval.cf))
   } else {
-    BR = sapply(1:perm, function(iperm){
-      ID1 = sample(1:N,size=m,replace=F)
-      ID2 = setdiff(1:N,ID1)
-      UxUy.perm = c()
-      for (iiii in 1:S){
-        assign(paste0("Ux", iiii, ".perm"), sum(R_list[[iiii]][ID1, ID1]))
-        assign(paste0("Uy", iiii, ".perm"), sum(R_list[[iiii]][ID2, ID2]))
-        UxUy.perm = c(UxUy.perm, get(paste0("Ux", iiii, ".perm")), get(paste0("Uy", iiii, ".perm")))
-      }
-      UxUy.perm
-    })
-    mUxUy.perm = colMeans(t(BR))
-    covUxUy.perm = cov(t(BR))
-    BR0 = scale(t(BR),center=mUxUy.perm,scale=F)
-    UxUy.center.perm <- UxUy - mUxUy.perm
-    tryCatch({
-      mat_inv.perm <- solve(MATES_mat%*%covUxUy.perm%*%t(MATES_mat))
-    }, error = function(e) {
-      print(e)
-      print(paste0("leads to singular matrix! Use ginv instead of solve."))
-      mat_inv.perm <<- MASS::ginv( MATES_mat%*%covUxUy.perm%*%t(MATES_mat) )
-    })
-    test.stat.MATES <- t(MATES_mat%*%UxUy.center.perm)%*%mat_inv.perm%*%(MATES_mat%*%UxUy.center.perm) %>% c()
-    test.stat.perm.MATES <- apply(BR0,1,function(x) t(MATES_mat%*%x)%*%mat_inv.perm%*%(MATES_mat%*%x))
-    test.MATES.pval <- mean(test.stat.MATES<test.stat.perm.MATES)
-    return(list(test.stat=test.stat.MATES, pval=test.MATES.pval))
+    if (!is.numeric(perm) || length(perm) != 1L || !is.finite(perm) ||
+        perm < 1 || perm != floor(perm)) {
+      stop("perm must be a positive integer.")
+    }
+    if (length(UxUy) != 2L * S) {
+      stop("UxUy must contain two statistics for each view.")
+    }
+
+    permuted <- vapply(seq_len(perm), function(i) {
+      x <- sample.int(N, m)
+      y <- setdiff(seq_len(N), x)
+      as.vector(vapply(R_list, function(R) {
+        c(sum(R[x, x]), sum(R[y, y]))
+      }, numeric(2)))
+    }, numeric(2L * S))
+
+    # Each labeling has the same role in fitting and scoring.
+    statistics <- rbind(as.numeric(UxUy), t(permuted))
+    centered <- sweep(statistics, 2L, colMeans(statistics))
+    covariance <- cov(statistics)
+    precision <- tryCatch(solve(covariance),
+                          error = function(e) MASS::ginv(covariance))
+    scores <- rowSums((centered %*% precision) * centered)
+    observed <- unname(scores[1L])
+    tolerance <- sqrt(.Machine$double.eps) * abs(observed)
+    pval <- mean(scores >= observed - tolerance)
+    return(list(test.stat = observed, pval = pval))
   }
 }
 
@@ -424,8 +428,11 @@ MATES_test <- function(UxUy, R_list, m, n, perm = NULL){
 #'               ("kernel", "rank", "distance", or "plain")
 #' @param pow A numeric representing the number of neighbors to use for graph, if
 #'            pow = 0, then use default value 10; otherwise use round(N^pow)
-#' @param perm An integer indicating the number of permutation (default is NULL,
-#'             which uses closed form)
+#' @param perm A positive integer giving the number of random label permutations.
+#'            The observed and permuted statistics share a pooled mean and covariance.
+#'            The p-value is the fraction of all scores (including the observed score)
+#'            at least as large as the observed score. The default NULL uses closed-form
+#'            moments and chi-squared calibration.
 #' @importFrom stats as.dist
 #' @importFrom stats median
 #' @return A list with the MATES test statistic (test.stat) and p-value (pval)

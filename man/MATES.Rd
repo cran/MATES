@@ -34,8 +34,11 @@ MATES(
 \item{pow}{A numeric representing the number of neighbors to use for graph, if
 pow = 0, then use default value 10; otherwise use round(N^pow)}
 
-\item{perm}{An integer indicating the number of permutation (default is NULL,
-which uses closed form)}
+\item{perm}{A positive integer giving the number of random label permutations.
+The observed and permuted statistics share a pooled mean and covariance.
+The p-value is the fraction of all scores (including the observed score)
+at least as large as the observed score. The default NULL uses closed-form
+moments and chi-squared calibration.}
 }
 \value{
 A list with the MATES test statistic (test.stat) and p-value (pval)

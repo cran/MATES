@@ -1,6 +1,6 @@
 Package: MATES
 Title: Multi-View Aggregated Two Sample Tests
-Version: 0.1
+Version: 0.1.1
 Authors@R: 
     c(
     person("Zexi", "Cai", 
@@ -31,11 +31,11 @@ BugReports: https://github.com/ZexiCAI/MATES/issues
 LinkingTo: Rcpp
 Imports: Rcpp, ade4, MASS, magrittr
 NeedsCompilation: yes
-Packaged: 2026-01-19 11:30:37 UTC; Zexi Cai
+Packaged: 2026-12-05 06:41:20 UTC; zxcai
 Author: Zexi Cai [aut, cre] (ORCID: <https://orcid.org/0000-0002-0253-8045>),
   Mingshuo Liu [aut, ctb] (ORCID:
     <https://orcid.org/0000-0001-9270-0298>),
   Wenbo Fei [aut, ctb] (ORCID: <https://orcid.org/0009-0000-6377-3252>),
   Doudou Zhou [aut, ctb] (ORCID: <https://orcid.org/0000-0002-0830-2287>)
 Repository: CRAN
-Date/Publication: 2026-01-22 21:40:07 UTC
+Date/Publication: 2026-12-05 07:20:15 UTC
